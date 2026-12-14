@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIGNAL // ZERO — Bunker Command Terminal</title>
+  <title>SIGNAL // ZERO — Dark Analog Command Prototype</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -11,240 +11,126 @@
     <div class="crt-scanlines"></div>
     <div class="crt-vignette"></div>
 
-    <!-- TOP STATUS BAR -->
+    <!-- TOP BAR -->
     <header id="top-bar">
       <div class="brand">
         <span class="led led-green" id="sys-led"></span>
         <span class="title">SIGNAL // ZERO</span>
-        <span class="sub">ANALOG CMD OS v0.4</span>
       </div>
 
-      <div class="scenario-controls">
-        <label for="scenario-select">OP:</label>
-        <select id="scenario-select">
-          <option value="0">01 — THE CROSSING (FEINT &amp; INTERCEPT)</option>
-          <option value="1">02 — RANGING SHOTS (ACOUSTIC TDOA)</option>
-          <option value="2">03 — WHITE NOISE (EW &amp; ASSAULT)</option>
-        </select>
-        <button id="btn-restart" title="Restart Scenario">RESET</button>
-        <button id="btn-manual" title="Field Manual">MANUAL [?]</button>
-        <button id="btn-audio" title="Toggle Audio">SFX: ON</button>
+      <div class="mission-switch">
+        <button class="mission-btn active" data-mission="0">MISSION 1: THE CONVOY</button>
+        <button class="mission-btn" data-mission="1">MISSION 2: HIDDEN GUN</button>
+        <button id="btn-restart">RESTART</button>
+        <button id="btn-audio">SFX: ON</button>
       </div>
 
       <div class="telemetry">
         <div class="stat">
           <span class="label">TIME</span>
-          <span class="val" id="clock-val">00:00.0</span>
+          <span class="val" id="clock-val">00:00</span>
         </div>
         <div class="stat">
-          <span class="label">BUNKER</span>
+          <span class="label">BUNKER HP</span>
           <span class="val" id="bunker-hp">100%</span>
         </div>
         <div class="stat">
-          <span class="label">SHELLS</span>
-          <span class="val" id="shells-val">12</span>
+          <span class="label">ARTY SHELLS</span>
+          <span class="val" id="shells-val">10</span>
         </div>
-        <div class="stat">
-          <span class="label">RF RISK</span>
-          <span class="val" id="rf-risk-val">LOW</span>
-        </div>
-        <div class="stat">
-          <span class="label">PWR</span>
-          <span class="val" id="pwr-val">62%</span>
-        </div>
-        <button id="btn-reveal" class="danger-btn" title="Abort scenario and reveal Ground Truth">ABORT/REVEAL</button>
+        <button id="btn-reveal" class="danger-btn">SHOW ENEMIES</button>
       </div>
     </header>
 
+    <!-- ALWAYS-VISIBLE PLAIN-ENGLISH OBJECTIVE BANNER -->
+    <div id="objective-bar">
+      <span class="obj-tag">GOAL</span>
+      <span id="objective-text">Loading mission...</span>
+    </div>
+
     <!-- MAIN WORKSPACE -->
     <main id="workspace">
-      <!-- LEFT: VECTOR TOPO MAP + MARKUP TOOLS -->
+      <!-- LEFT: TACTICAL MAP -->
       <section id="map-panel">
+        <!-- SIMPLE 4-BUTTON TOOLBAR -->
         <div id="map-toolbar">
           <div class="tool-group">
-            <button class="tool-btn active" data-tool="cmd" title="Select units / sensors / issue orders">CMD</button>
-            <button class="tool-btn" data-tool="pin" title="Drop manual deduction pin">PIN</button>
-            <select id="pin-type" title="Pin label">
-              <option value="? ARMOR">? ARMOR</option>
-              <option value="? INF">? INF</option>
-              <option value="? ARTY">? ARTY</option>
-              <option value="? DECOY">? DECOY</option>
-              <option value="? JAM">? JAM</option>
-            </select>
-            <button class="tool-btn" data-tool="arrow" title="Drag to draw movement arrow">ARROW</button>
-            <button class="tool-btn" data-tool="circle" title="Drag to draw range / search ring">RING</button>
-            <button class="tool-btn" data-tool="ruler" title="Drag to measure distance & travel time">RULER</button>
-            <button class="tool-btn" data-tool="tdoa" title="Plot acoustic TDOA hyperbola from Δt">TDOA</button>
-            <button class="tool-btn" data-tool="erase" title="Click near any mark to remove">ERASE</button>
-            <button id="btn-clear-marks" title="Clear all manual markings">CLR</button>
+            <button class="tool-btn active" data-tool="move">1. MOVE SQUAD</button>
+            <button class="tool-btn" data-tool="mark">2. MARK MAP</button>
+            <button class="tool-btn" data-tool="measure">3. MEASURE</button>
+            <button class="tool-btn arty-btn" data-tool="arty">4. FIRE ARTILLERY</button>
+            <button id="btn-clear-marks" title="Erase all yellow map markings">CLEAR MARKS</button>
           </div>
-          <div class="coord-readout" id="coord-readout">GRID -- | 0000m, 0000m</div>
+          <div class="coord-readout" id="coord-readout">GRID --</div>
         </div>
 
-        <!-- TDOA ANALOG CURVE PLOTTER BAR (Visible when TDOA tool active) -->
+        <!-- MISSION 2 ONLY: SIMPLE 1-CLICK SOUND CURVE BAR -->
         <div id="tdoa-bar" class="hidden">
-          <span class="bar-tag">TDOA PLOTTER (c=343m/s)</span>
-          <label>A:</label>
+          <span class="obj-tag">SOUND LOCATOR:</span>
+          <span>Compare</span>
           <select id="tdoa-a"></select>
-          <label>B:</label>
+          <span>&amp;</span>
           <select id="tdoa-b"></select>
-          <label>Δt (tB-tA):</label>
-          <input type="range" id="tdoa-dt-slider" min="-10" max="10" step="0.05" value="0" />
+          <span>Δt:</span>
           <input type="number" id="tdoa-dt-num" min="-12" max="12" step="0.05" value="0.00" />
-          <span>s</span>
-          <button id="btn-tdoa-from-caliper" title="Copy Δt from oscilloscope caliper">USE CALIPER</button>
-          <button id="btn-tdoa-commit" class="accent-btn">PLOT CURVE</button>
+          <span>sec</span>
+          <button id="btn-tdoa-commit" class="accent-btn">DRAW CURVE ON MAP</button>
         </div>
 
         <div id="map-container">
           <canvas id="map-canvas"></canvas>
-          <div id="map-hint">CLICK UNIT TO COMMAND • CLICK SENSOR TO PATCH TO SCOPE • USE MARKUP TOOLS TO PLOT</div>
-          <!-- BREAKER TRIP OVERLAY -->
-          <div id="breaker-overlay" class="hidden">
-            <div class="breaker-box">
-              <div class="breaker-title">⚡ MAIN BUS BREAKER TRIPPED ⚡</div>
-              <div class="breaker-sub">OVERLOAD OR BLAST SHOCK DETECTED</div>
-              <button id="btn-reset-breaker">ENGAGE BREAKER</button>
-            </div>
-          </div>
+
           <!-- ENDGAME BANNER -->
           <div id="end-banner" class="hidden">
             <div id="end-title">SIGNAL TERMINATED</div>
             <div id="end-reason">BUNKER OVERRUN</div>
             <div class="end-actions">
-              <button id="btn-toggle-truth">GROUND TRUTH: ON</button>
-              <button id="btn-end-restart">REPLAY OP</button>
+              <button id="btn-toggle-truth">ENEMIES: VISIBLE</button>
+              <button id="btn-end-restart">PLAY AGAIN</button>
             </div>
           </div>
         </div>
 
-        <!-- ORDER / DISPATCH STRIP BELOW MAP -->
-        <div id="order-bar">
-          <div class="order-target">
-            <span class="bar-tag">UNIT:</span>
-            <span id="selected-unit-label">NONE</span>
-          </div>
-          <div class="order-buttons">
-            <button class="ord-btn" data-order="move" title="Click map to move selected company">MOVE</button>
-            <button class="ord-btn" data-order="hold" title="Entrench at current location">HOLD</button>
-            <button class="ord-btn" data-order="probe" title="Advance until contact, draw fire, fall back">PROBE</button>
-            <button class="ord-btn" data-order="deploy-seis" title="Recon drops Seismic sensor here">DROP SEIS</button>
-            <button class="ord-btn" data-order="deploy-acou" title="Recon drops Acoustic mic here">DROP ACOU</button>
-            <button class="ord-btn arty-btn" data-order="arty" title="Click map to fire artillery (12s flight)">FIRE ARTY</button>
-          </div>
-          <div class="relay-box">
-            <button id="btn-relay-mode" title="Route Bunker comms through Field Relay to prevent DF lock on your bunker">COMMS: RELAY</button>
-          </div>
+        <!-- CLEAR LIVE INSTRUCTION BAR AT BOTTOM OF MAP -->
+        <div id="action-hint-bar">
+          <span class="hint-tag" id="hint-mode">MOVE SQUAD</span>
+          <span id="hint-text">Click a green squad (BRAVO or ALPHA), then click anywhere on the map to move them there.</span>
         </div>
       </section>
 
-      <!-- RIGHT: OSCILLOSCOPE RACK + EW + TELETYPE -->
+      <!-- RIGHT: LIVE SENSOR GRAPHS + RADIO LOG -->
       <section id="right-panel">
-        <!-- OSCILLOSCOPE RACK -->
         <div id="scope-panel">
           <div class="panel-header">
-            <span class="panel-title">OSCILLOSCOPE RACK // TAPE BUFFER (60s)</span>
-            <div class="scope-controls">
-              <span class="caliper-readout" id="caliper-readout">Δt: --.--s</span>
-              <button id="btn-clear-caliper" title="Clear caliper lines">CLR Δt</button>
-            </div>
+            <span class="panel-title" id="scope-title">LIVE SENSOR GRAPHS</span>
+            <span class="caliper-readout" id="caliper-readout"></span>
           </div>
 
-          <div class="channel-selectors">
-            <div class="ch-sel">
-              <span class="ch-tag ch1">CH-1</span>
-              <select id="ch1-select"></select>
-            </div>
-            <div class="ch-sel">
-              <span class="ch-tag ch2">CH-2</span>
-              <select id="ch2-select"></select>
-            </div>
-            <div class="ch-sel">
-              <span class="ch-tag ch3">CH-3</span>
-              <select id="ch3-select"></select>
-            </div>
-          </div>
+          <!-- PLAIN-ENGLISH WAVEFORM LEGEND -->
+          <div id="wave-legend"></div>
 
           <div id="scope-canvas-wrap">
             <canvas id="scope-canvas"></canvas>
           </div>
 
           <div class="tape-bar">
-            <span class="bar-tag">TAPE:</span>
-            <input type="range" id="tape-slider" min="-55" max="0" step="0.5" value="0" />
+            <span class="bar-tag">REWIND:</span>
+            <input type="range" id="tape-slider" min="-45" max="0" step="0.5" value="0" />
             <span id="tape-offset-label">LIVE</span>
             <button id="btn-tape-live">LIVE</button>
-            <span class="scope-tip">L-CLICK=t1 • R-CLICK/SHIFT=t2</span>
           </div>
         </div>
 
-        <!-- ELECTRONIC WARFARE / JAMMER MODULE -->
-        <div id="ew-panel">
-          <div class="panel-header">
-            <span class="panel-title">EW JAMMER CONTROL // RF SPECTRUM</span>
-            <button id="btn-jammer-toggle">JAMMER: OFF</button>
-          </div>
-          <div class="ew-controls">
-            <label for="jammer-freq">BAND:</label>
-            <input type="range" id="jammer-freq" min="20" max="120" step="1" value="65" />
-            <span id="jammer-freq-val">65 MHz</span>
-            <span class="ew-sep">|</span>
-            <label for="jammer-pwr">PWR:</label>
-            <input type="range" id="jammer-pwr" min="1" max="3" step="1" value="2" />
-            <span id="jammer-pwr-val">MED</span>
-          </div>
-        </div>
-
-        <!-- TELETYPE DISPATCH LOG -->
+        <!-- SIMPLE REPORT LOG -->
         <div id="log-panel">
           <div class="panel-header">
-            <span class="panel-title">TELETYPE DISPATCH LOG</span>
-            <span class="panel-sub" id="mission-brief-tag">OP-01 ACTIVE</span>
+            <span class="panel-title">RADIO REPORTS</span>
+            <span class="panel-sub" id="selected-unit-label">SQUAD: BRAVO</span>
           </div>
           <div id="log-feed"></div>
         </div>
       </section>
     </main>
-
-    <!-- FIELD MANUAL MODAL -->
-    <div id="manual-modal" class="hidden">
-      <div class="manual-box">
-        <div class="manual-header">
-          <span>SIGNAL // ZERO — FIELD OPERATOR MANUAL</span>
-          <button id="btn-close-manual">CLOSE [ESC]</button>
-        </div>
-        <div class="manual-body">
-          <h3>OBJECTIVE</h3>
-          <p>You command from a physical <b>Bunker (HQ)</b> on the East side. Enemies are <b>never shown automatically</b> on your map. Read live oscilloscope graphs, mark deductions on the map, move companies, jam radio bands, and call artillery before your bunker is bombed or overrun.</p>
-
-          <h3>READING THE GRAPHS</h3>
-          <ul>
-            <li><b>SEISMIC (SEIS):</b> Measures ground vibration.
-              <br/>• <i>Heavy low-frequency rumble</i> = <b>Armor</b> (slow, deadly)
-              <br/>• <i>Fast medium smooth pulse</i> = <b>Truck / Decoy</b>
-              <br/>• <i>Light jittery high-freq chatter</i> = <b>Infantry</b>
-              <br/>• Compare peak arrival times between two sensors (e.g. <b>S-1 → S-2</b>) + Map <b>RULER</b> to calculate enemy speed &amp; predict when they reach a bridge! (Note: your own troops also shake sensors.)
-            </li>
-            <li><b>ACOUSTIC (ACOU):</b> Sharp spikes from gunfire &amp; artillery launches traveling at <b>343 m/s</b>.
-              <br/>• Patch <b>A-1, A-2, A-3</b> into CH-1/2/3. Use <b>L-Click (t1)</b> and <b>R-Click or Shift+Click (t2)</b> on the oscilloscope to measure <b>Δt</b>.
-              <br/>• Switch to the <b>TDOA</b> tool, pick Sensor A &amp; B, click <b>USE CALIPER</b>, and click <b>PLOT CURVE</b>. Cross two curves (e.g. A-1/A-2 and A-2/A-3) to pinpoint hidden artillery!
-            </li>
-            <li><b>RF SPECTRUM (RF):</b> Displays signal strength across <b>20–120 MHz</b>.
-              <br/>• Spikes reveal radio chatter (decoys, coordinated assaults, or enemy jammers).
-              <br/>• Turn on your <b>EW JAMMER</b> and slide its frequency onto an enemy spike to disrupt their coordination (watch your Power %!).
-            </li>
-          </ul>
-
-          <h3>COMMANDS &amp; SURVIVAL</h3>
-          <ul>
-            <li><b>CMD mode:</b> Click a friendly unit (<b>ALPHA</b> Recon, <b>BRAVO</b> Anti-Tank, <b>CHARLIE</b> Infantry) or sensor. Use bottom order bar to <b>MOVE / HOLD / PROBE / DROP SENSOR / FIRE ARTY</b>.</li>
-            <li><b>Artillery:</b> Takes <b>12s</b> to land—lead moving targets! Friendly companies within 700m radio back impact corrections.</li>
-            <li><b>Comms Relay:</b> Keep <b>COMMS: RELAY</b> enabled when your relay is alive. Direct bunker radio leaks RF and lets enemy DF lock onto your bunker!</li>
-            <li><b>Tape Buffer:</b> Drag the <b>TAPE</b> slider left to inspect spikes from up to 55 seconds ago while time keeps running.</li>
-          </ul>
-        </div>
-      </div>
-    </div>
   </div>
 
   <script src="app.js"></script>
