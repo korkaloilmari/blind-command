@@ -19,10 +19,12 @@
       </div>
 
       <div class="mission-switch">
-        <button class="mission-btn active" data-mission="0">MISSION 1: THE CONVOY</button>
-        <button class="mission-btn" data-mission="1">MISSION 2: HIDDEN GUN</button>
+        <button id="btn-missions" class="active">MISSIONS</button>
+        <span id="active-mission-pill">CH.1 // M1: THE CONVOY</span>
         <button id="btn-restart">RESTART</button>
         <button id="btn-audio">SFX: ON</button>
+        <button id="btn-music">MUSIC: ON</button>
+        <button id="btn-tutorial" class="accent-btn">TUTORIAL [H]</button>
       </div>
 
       <div class="telemetry">
@@ -35,8 +37,12 @@
           <span class="val" id="bunker-hp">100%</span>
         </div>
         <div class="stat">
+          <span class="label">SENSORS</span>
+          <span class="val" id="sensors-val">2</span>
+        </div>
+        <div class="stat">
           <span class="label">ARTY SHELLS</span>
-          <span class="val" id="shells-val">10</span>
+          <span class="val" id="shells-val">3</span>
         </div>
         <button id="btn-reveal" class="danger-btn">SHOW ENEMIES</button>
       </div>
@@ -59,6 +65,12 @@
             <button class="tool-btn" data-tool="mark">2. MARK MAP</button>
             <button class="tool-btn" data-tool="measure">3. MEASURE</button>
             <button class="tool-btn arty-btn" data-tool="arty">4. FIRE ARTILLERY</button>
+            <button class="tool-btn deploy-btn" data-tool="deploy">5. DEPLOY SENSOR</button>
+            <div id="sensor-type-wrap" class="hidden" title="Switch between SENS Scout (2 sensors) and MIC Scout (3 mics) [T]">
+              <span class="bar-tag">SCOUT:</span>
+              <button type="button" id="btn-type-seis" class="active">SENS (2)</button>
+              <button type="button" id="btn-type-mic">MIC (3)</button>
+            </div>
             <button id="btn-clear-marks" title="Erase all yellow map markings">CLEAR MARKS</button>
           </div>
           <div class="coord-readout" id="coord-readout">GRID --</div>
@@ -80,15 +92,59 @@
         <div id="map-container">
           <canvas id="map-canvas"></canvas>
 
+          <!-- INLINE NAMED MAP MARKING POPOVER -->
+          <div id="mark-popover" class="hidden">
+            <div class="mark-pop-head">
+              <span class="mark-pop-title" id="mark-pop-title">NAME MARKER</span>
+              <div class="mark-colors" id="mark-colors">
+                <button type="button" class="color-dot active" data-color="#f2b441" style="background:#f2b441" title="Amber"></button>
+                <button type="button" class="color-dot" data-color="#f25449" style="background:#f25449" title="Hostile Red"></button>
+                <button type="button" class="color-dot" data-color="#57e0e6" style="background:#57e0e6" title="Intel Cyan"></button>
+                <button type="button" class="color-dot" data-color="#4ef28a" style="background:#4ef28a" title="Friendly Green"></button>
+              </div>
+            </div>
+            <input type="text" id="mark-label-input" maxlength="24" placeholder="e.g. TANKS, GUN?, AMBUSH" autocomplete="off" />
+            <div class="mark-presets">
+              <button type="button" class="preset-tag" data-label="TANKS">TANKS</button>
+              <button type="button" class="preset-tag" data-label="DECOY">DECOY</button>
+              <button type="button" class="preset-tag" data-label="GUN?">GUN?</button>
+              <button type="button" class="preset-tag" data-label="AMBUSH">AMBUSH</button>
+            </div>
+            <div class="mark-pop-actions">
+              <button type="button" id="btn-mark-cancel">CANCEL</button>
+              <button type="button" id="btn-mark-delete" class="danger-btn hidden">DELETE</button>
+              <button type="button" id="btn-mark-save" class="active">SAVE</button>
+            </div>
+          </div>
+
           <!-- ENDGAME BANNER -->
           <div id="end-banner" class="hidden">
             <div id="end-title">SIGNAL TERMINATED</div>
             <div id="end-reason">BUNKER OVERRUN</div>
             <div class="end-actions">
               <button id="btn-toggle-truth">ENEMIES: VISIBLE</button>
-              <button id="btn-end-restart">PLAY AGAIN</button>
+              <button id="btn-end-missions">MISSIONS</button>
+              <button id="btn-end-restart" class="active">PLAY AGAIN</button>
             </div>
           </div>
+        </div>
+
+        <!-- INTERACTIVE STEP-BY-STEP TUTORIAL COACH -->
+        <div id="tutorial-coach" class="hidden">
+          <div class="coach-head">
+            <div class="coach-title-wrap">
+              <span class="coach-badge" id="coach-step-badge">STEP 1/6</span>
+              <span class="coach-title" id="coach-title">Deploy Sensors</span>
+            </div>
+            <div class="coach-actions">
+              <button id="btn-coach-lang" title="Switch tutorial language">FI / EN</button>
+              <button id="btn-coach-prev" title="Previous step">◀</button>
+              <button id="btn-coach-next" class="accent-btn">NEXT ▶</button>
+              <button id="btn-coach-manual">MANUAL</button>
+              <button id="btn-coach-close">HIDE</button>
+            </div>
+          </div>
+          <div id="coach-body"></div>
         </div>
 
         <!-- CLEAR LIVE INSTRUCTION BAR AT BOTTOM OF MAP -->
@@ -113,9 +169,23 @@
             <canvas id="scope-canvas"></canvas>
           </div>
 
+          <div class="scope-ctrl-bar">
+            <div class="scope-left-ctrls">
+              <button id="btn-scope-freeze" class="deploy-btn" title="Freeze / unfreeze oscilloscope waves [Space]">FREEZE [SPACE]</button>
+              <button id="btn-scope-filter" class="accent-btn" title="Filter graphs: Both / Only Mics / Only Sensors">BOTH</button>
+            </div>
+            <div class="zoom-group">
+              <span class="bar-tag">ZOOM:</span>
+              <button id="btn-zoom-out" title="Zoom out (or Mouse Wheel)">−</button>
+              <span id="scope-zoom-label">1× (18.0s)</span>
+              <button id="btn-zoom-in" title="Zoom in (or Mouse Wheel)">+</button>
+              <button id="btn-zoom-reset" title="Reset zoom to 1×">1×</button>
+            </div>
+          </div>
+
           <div class="tape-bar">
             <span class="bar-tag">REWIND:</span>
-            <input type="range" id="tape-slider" min="-45" max="0" step="0.5" value="0" />
+            <input type="range" id="tape-slider" min="-45" max="0" step="0.1" value="0" />
             <span id="tape-offset-label">LIVE</span>
             <button id="btn-tape-live">LIVE</button>
           </div>
@@ -131,6 +201,106 @@
         </div>
       </section>
     </main>
+
+    <!-- FULL FIELD MANUAL & TUTORIAL MODAL (PAUSES SIMULATION) -->
+    <div id="tutorial-modal" class="hidden">
+      <div class="tut-window">
+        <div class="tut-header">
+          <div class="tut-title-group">
+            <span class="obj-tag">PAUSED</span>
+            <span class="tut-title" id="tut-modal-title">SIGNAL // ZERO — KENTTÄOPAS &amp; TUTORIAALI</span>
+          </div>
+          <div class="tut-lang-switch">
+            <button id="btn-lang-fi" class="active">FI</button>
+            <button id="btn-lang-en">EN</button>
+          </div>
+        </div>
+
+        <div class="tut-tabs">
+          <button class="tut-tab active" data-tab="m1" id="tab-m1">MISSION 1: THE CONVOY</button>
+          <button class="tut-tab" data-tab="m2" id="tab-m2">MISSION 2: HIDDEN GUN</button>
+          <button class="tut-tab" data-tab="m3" id="tab-m3">MISSION 3: BORDER BREACH</button>
+          <button class="tut-tab" data-tab="ctrl" id="tab-ctrl">TYÖKALUT &amp; YKSIKÖT</button>
+        </div>
+
+        <div class="tut-content" id="tut-content"></div>
+
+        <div class="tut-footer">
+          <span class="tut-footer-note" id="tut-footer-note">Peli on tauolla oppaan ollessa auki. Voit avata tämän milloin tahansa [H]-näppäimellä.</span>
+          <div class="tut-footer-btns">
+            <button id="btn-tut-play-plain">PELAA ILMAN OPPAITA</button>
+            <button id="btn-tut-start-guide" class="active">ALOITA OHJATTU TUTORIAALI</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEFEAT CRT GLITCH -> BLUE "NO SIGNAL" SCREEN -->
+    <div id="no-signal-screen" class="hidden">
+      <div class="nosig-static"></div>
+      <div class="nosig-osd">
+        <div class="nosig-ch">AV-1 // SIGNAL LOST</div>
+        <div class="nosig-box">
+          <div class="nosig-main" data-text="NO SIGNAL">NO SIGNAL</div>
+          <div class="nosig-sub" id="nosig-reason">HQ BUNKER LOST</div>
+          <div class="nosig-actions">
+            <button id="btn-nosig-inspect">VIEW TACTICAL REPLAY</button>
+            <button id="btn-nosig-missions">MISSION SELECT</button>
+            <button id="btn-nosig-restart" class="nosig-primary">RECONNECT / PLAY AGAIN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAMPAIGN / MISSION SELECT MENU (CHAPTERS) -->
+    <div id="mission-menu" class="hidden">
+      <div class="menu-window">
+        <div class="tut-header">
+          <div class="tut-title-group">
+            <span class="led led-green"></span>
+            <span class="tut-title" id="menu-title">SIGNAL // ZERO — OPERATIONS SELECT</span>
+          </div>
+          <div class="tut-lang-switch">
+            <button id="btn-menu-fi" class="active">FI</button>
+            <button id="btn-menu-en">EN</button>
+          </div>
+        </div>
+
+        <div class="menu-body">
+          <div class="chapter-block">
+            <div class="chapter-head">
+              <div>
+                <span class="obj-tag">CHAPTER 1</span>
+                <span class="chapter-name" id="ch1-name">BLIND HORIZON</span>
+              </div>
+              <span class="chapter-progress" id="ch1-progress">0 / 3 CLEARED</span>
+            </div>
+            <div class="mission-grid" id="ch1-grid"></div>
+          </div>
+
+          <div class="chapter-block locked">
+            <div class="chapter-head">
+              <div>
+                <span class="chapter-tag-locked">CHAPTER 2</span>
+                <span class="chapter-name" id="ch2-name">CLASSIFIED // COMING SOON</span>
+              </div>
+              <span class="chapter-progress">LOCKED</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tut-footer">
+          <label class="menu-guide-opt">
+            <input type="checkbox" id="chk-menu-guide" checked />
+            <span id="menu-guide-lbl">Käynnistä vaiheittainen ohjattu tutoriaali tehtävässä</span>
+          </label>
+          <div class="tut-footer-btns">
+            <button id="btn-menu-manual" class="accent-btn">KENTTÄOPAS / TUTORIAL</button>
+            <button id="btn-menu-resume" class="hidden">JATKA TEHTÄVÄÄ</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>
